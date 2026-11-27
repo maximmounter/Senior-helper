@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Helper privacy</title>
+<style>
+  :root { --ground: #faf7f2; --ink: #1a1a18; --muted: #55524c; --accent: #1d4e89; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 19px/1.55 -apple-system, system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 32px 0 8px; }
+  p, li { color: var(--ink); }
+  .muted { color: var(--muted); font-size: 16px; }
+  .draft { background: #fff3cd; border: 1px solid #e0c870; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <p class="draft"><strong>Draft.</strong> Fill in the parts in [brackets] and have this checked before Helper is sold. This is not legal advice.</p>
+  <h1>How Helper uses your information</h1>
+  <p class="muted">Last updated: [DATE]</p>
+
+  <h2>The short version</h2>
+  <ul>
+    <li>Helper answers questions about phones and checks messages for scams.</li>
+    <li>The names, phone number and saved answers you enter stay on this phone.</li>
+    <li>Questions, screenshots and messages you send for help go to our server and to our AI provider to create an answer. We don't sell them.</li>
+  </ul>
+
+  <h2>What stays on the phone</h2>
+  <p>The setup details (the person's first name, the family member's name and phone number, text size and other choices) and any answers saved with the "Save" button are stored only on this phone.</p>
+
+  <h2>What is sent to make an answer</h2>
+  <p>When you ask a question or check for a scam, Helper sends the question, any screenshot or message you chose, recent questions in the same conversation, and the setup choices that shape the answer (first names, relationship, comfort with phones and notes). The family member's phone number is never sent.</p>
+  <p>This is processed by our server (hosted by Vercel) and by Anthropic, the company that makes the Claude AI model, to write the answer. [Describe how long you keep anything, e.g. "We do not store questions or screenshots after the answer is sent."]</p>
+
+  <h2>Calls and texts</h2>
+  <p>The "Call" and "Text" buttons open the phone's own Phone and Messages apps. Helper never sends a text by itself; the person always taps Send.</p>
+
+  <h2>Deleting your information</h2>
+  <p>To erase everything Helper keeps on the phone: press and hold the word "Helper" at the top of the screen, then tap "Erase Helper from this phone".</p>
+
+  <h2>Contact</h2>
+  <p>[YOUR NAME OR COMPANY]<br />[YOUR EMAIL]</p>
+</main>
+</body>
+</html>

@@ -7,7 +7,8 @@ export type StepIcon =
   | 'lock' | 'bluetooth' | 'app-store' | 'none';
 
 export type Step = { title: string; detail: string; icon: StepIcon };
-export type Answer = { intro: string; steps: Step[] };
+// urgent: Helper thinks this may be an emergency (a fall, chest pain, feeling unsafe).
+export type Answer = { intro: string; steps: Step[]; urgent?: boolean };
 
 export type ScamVerdict = {
   verdict: 'scam' | 'suspicious' | 'safe';

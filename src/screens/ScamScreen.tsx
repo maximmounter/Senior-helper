@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { checkScam, errorMessage, ScamVerdict } from '../api';
 import { BigButton } from '../components/BigButton';
+import { textNumber } from '../family';
 import { pickPicture } from '../images';
 import { useProfile, useSettings, useTextScale } from '../settings';
-import { colors, fonts, size } from '../theme';
+import { colors, fonts, radius, shadow, size } from '../theme';
 
 const LOOK = {
   scam: { bg: colors.warn, icon: 'warning-outline' as const },
@@ -53,9 +54,11 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
   };
 
   const tellFamily = () => {
-    const body = encodeURIComponent(`Helper says a message I got looks like a scam: "${result?.headline}". Can you call me?`);
-    const sep = Platform.OS === 'ios' ? '&' : '?';
-    if (settings?.familyPhone) Linking.openURL(`sms:${settings.familyPhone}${sep}body=${body}`);
+    if (!settings?.familyPhone || !result) return;
+    textNumber(
+      settings.familyPhone,
+      `Hi ${settings.familyName}, it's ${settings.seniorName}. Helper says a message I got looks like a scam: "${result.headline}" Can you call me?`,
+    );
   };
 
   if (result) {
@@ -70,7 +73,7 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
           <View style={styles.body}>
             {imageUri ? <Image source={{ uri: imageUri }} style={styles.thumb} resizeMode="cover" accessibilityLabel="The screenshot you chose" /> : null}
             {result.reasons.length ? (
-              <View style={{ gap: 10 }}>
+              <View style={styles.reasons}>
                 <Text style={styles.sectionTitle}>Why I think so</Text>
                 {result.reasons.map((r, i) => (
                   <View key={i} style={styles.reason}>
@@ -88,7 +91,7 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
               </Text>
             </View>
             <View style={{ flex: 1 }} />
-            <BigButton label="Read to me" icon="volume-high" variant="outline" onPress={() => Speech.speak(`${result.headline}. ${result.reasons.join('. ')}. ${result.whatToDo}`, { rate: 0.85 })} />
+            <BigButton label="Read to me" icon="volume-high-outline" variant="ghost" compact onPress={() => Speech.speak(`${result.headline}. ${result.reasons.join('. ')}. ${result.whatToDo}`, { rate: 0.85 })} />
             {result.verdict !== 'safe' ? <BigButton label={`Let ${settings?.familyName ?? 'family'} know`} onPress={tellFamily} /> : null}
             <BigButton label="I'm done" variant="plain" onPress={() => { Speech.stop(); onDone(); }} />
           </View>
@@ -104,6 +107,9 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
           <Ionicons name="chevron-back" size={26} color={colors.accent} />
           <Text style={styles.backText}>Back</Text>
         </Pressable>
+        <View style={styles.titleIcon}>
+          <Ionicons name="shield-checkmark-outline" size={32} color={colors.warn} />
+        </View>
         <Text style={styles.title} accessibilityRole="header">Is this a scam?</Text>
         <Text style={styles.lead}>Show me the message, email or letter you're not sure about. I'll tell you if it's safe.</Text>
 
@@ -162,5 +168,7 @@ const styles = StyleSheet.create({
   reason: { flexDirection: 'row', gap: 12 },
   reasonNum: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
   reasonText: { flex: 1, fontFamily: fonts.regular, fontSize: 20, lineHeight: 28, color: colors.ink },
+  reasons: { gap: 10, padding: 18, borderRadius: radius.lg, backgroundColor: colors.white, ...shadow },
+  titleIcon: { width: 60, height: 60, borderRadius: 18, backgroundColor: colors.warnSoft, alignItems: 'center', justifyContent: 'center' },
   todo: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16, borderRadius: 16, backgroundColor: colors.okSoft },
 });

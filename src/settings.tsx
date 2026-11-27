@@ -30,9 +30,10 @@ type Ctx = {
   settings: Settings | null;
   loaded: boolean;
   save: (s: Settings) => Promise<void>;
+  clear: () => Promise<void>;
 };
 
-const SettingsContext = createContext<Ctx>({ settings: null, loaded: false, save: async () => {} });
+const SettingsContext = createContext<Ctx>({ settings: null, loaded: false, save: async () => {}, clear: async () => {} });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -53,7 +54,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(KEY, JSON.stringify(s));
   };
 
-  return <SettingsContext.Provider value={{ settings, loaded, save }}>{children}</SettingsContext.Provider>;
+  const clear = async () => {
+    setSettings(null);
+    await AsyncStorage.removeItem(KEY).catch(() => {});
+  };
+
+  return <SettingsContext.Provider value={{ settings, loaded, save, clear }}>{children}</SettingsContext.Provider>;
 }
 
 export const useSettings = () => useContext(SettingsContext);

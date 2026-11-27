@@ -40,6 +40,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         type: 'object',
         properties: {
           intro: { type: 'string', description: 'One short, kind sentence.' },
+          urgent: {
+            type: 'boolean',
+            description:
+              'True only if they describe a possible emergency: a fall, chest pain, trouble breathing, signs of a stroke, or feeling in danger. Otherwise false.',
+          },
           steps: {
             type: 'array',
             description: '1 to 5 small steps',
@@ -55,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             },
           },
         },
-        required: ['intro', 'steps'],
+        required: ['intro', 'steps', 'urgent'],
         additionalProperties: false,
       },
     });

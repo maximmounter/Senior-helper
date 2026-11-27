@@ -1,10 +1,11 @@
 import { ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BigButton } from '../components/BigButton';
 import { Choice } from '../components/Choice';
+import { config } from '../config';
 import { cleanPhone, DEFAULTS, Settings, TechLevel, TextSize, useSettings } from '../settings';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 const RELATIONSHIPS = ['Daughter', 'Son', 'Grandchild', 'Niece / Nephew', 'Spouse', 'Friend', 'Caregiver'].map((r) => ({
   value: r,
@@ -12,7 +13,11 @@ const RELATIONSHIPS = ['Daughter', 'Son', 'Grandchild', 'Niece / Nephew', 'Spous
 }));
 
 // Filled in once by the family member who sets up the phone.
-export function SetupScreen({ onDone }: { onDone: () => void }) {
+// The privacy policy lives next to the server (server/public/privacy.html).
+const PRIVACY_URL = Platform.OS === 'web' ? '/privacy.html' : `${config.apiUrl}/privacy.html`;
+
+export function SetupScreen({ onDone, onErase }: { onDone: () => void; onErase: () => void }) {
+  const [confirmErase, setConfirmErase] = useState(false);
   const { settings, save } = useSettings();
   const editing = !!settings;
   const start = settings ?? { seniorName: '', familyName: '', familyPhone: '', ...DEFAULTS };
@@ -156,6 +161,26 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
           <Text style={styles.footnote}>
             To change these later, press and hold the word “Helper” at the top of the screen.
           </Text>
+
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={styles.link}>
+            <Text style={styles.linkText}>How Helper uses your information</Text>
+          </Pressable>
+
+          {editing ? (
+            <View style={styles.erase}>
+              {confirmErase ? (
+                <>
+                  <Text style={styles.eraseText}>
+                    This removes the names, phone number and saved help from this phone. It can't be undone.
+                  </Text>
+                  <BigButton label="Yes, erase everything" variant="filled" color={colors.warn} compact onPress={onErase} />
+                  <BigButton label="Keep everything" variant="plain" compact onPress={() => setConfirmErase(false)} />
+                </>
+              ) : (
+                <BigButton label="Erase Helper from this phone" icon="trash-outline" variant="ghost" color={colors.warn} compact onPress={() => setConfirmErase(true)} />
+              )}
+            </View>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -209,5 +234,9 @@ const styles = StyleSheet.create({
   preview: { padding: 14, borderRadius: 14, backgroundColor: colors.soft },
   previewText: { fontFamily: fonts.regular, color: colors.ink },
   error: { fontFamily: fonts.bold, fontSize: 18, color: colors.warn },
+  link: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.accent, textDecorationLine: 'underline' },
+  erase: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.warnSoft },
+  eraseText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.ink },
   footnote: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center' },
 });

@@ -7,7 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SavedProvider, useSaved } from './src/saved';
 import { ChatScreen } from './src/screens/ChatScreen';
+import { SavedScreen } from './src/screens/SavedScreen';
 import { ScamScreen } from './src/screens/ScamScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { SettingsProvider, useSettings } from './src/settings';
@@ -18,8 +20,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {/* If the font can't load (bad signal, etc.), open anyway with the phone's normal font. */}
-      <SettingsProvider>{fontsLoaded || fontError ? <Main /> : <Loading />}</SettingsProvider>
+      <SettingsProvider>
+        <SavedProvider>
+          {/* If the font can't load (bad signal, etc.), open anyway with the phone's normal font. */}
+          {fontsLoaded || fontError ? <Main /> : <Loading />}
+        </SavedProvider>
+      </SettingsProvider>
     </SafeAreaProvider>
   );
 }
@@ -32,27 +38,38 @@ function Loading() {
   );
 }
 
+type Screen = 'chat' | 'scam' | 'setup' | 'saved';
+
 function Main() {
-  const { settings, loaded } = useSettings();
-  const [screen, setScreen] = useState<'chat' | 'scam' | 'setup'>('chat');
+  const { settings, loaded, clear } = useSettings();
+  const saved = useSaved();
+  const [screen, setScreen] = useState<Screen>('chat');
+  const home = () => setScreen('chat');
+
+  // Erase everything Helper keeps on this phone, then show the first-time Setup again.
+  const erase = async () => {
+    await Promise.all([clear(), saved.clear()]);
+    home();
+  };
 
   if (!loaded) return <Loading />;
   // First time: the family member fills in Setup before anything else.
-  if (!settings) return <SetupScreen onDone={() => setScreen('chat')} />;
-  if (screen === 'setup') return <SetupScreen onDone={() => setScreen('chat')} />;
+  if (!settings || screen === 'setup') return <SetupScreen onDone={home} onErase={erase} />;
 
   return (
     <>
-      {/* Chat stays mounted so the conversation isn't lost when checking a scam. */}
+      {/* Chat stays mounted so the conversation isn't lost when opening another screen. */}
       <View style={{ flex: 1, display: screen === 'chat' ? 'flex' : 'none' }}>
-        {/* key: restart the chat greeting if the name changes */}
+        {/* key: restart the chat if the name changes */}
         <ChatScreen
           key={settings.seniorName}
           onOpenScamCheck={() => setScreen('scam')}
           onOpenSetup={() => setScreen('setup')}
+          onOpenSaved={() => setScreen('saved')}
         />
       </View>
-      {screen === 'scam' ? <ScamScreen onDone={() => setScreen('chat')} /> : null}
+      {screen === 'scam' ? <ScamScreen onDone={home} /> : null}
+      {screen === 'saved' ? <SavedScreen onDone={home} /> : null}
     </>
   );
 }
