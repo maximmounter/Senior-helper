@@ -41,3 +41,6 @@ yarn-error.*
 /android
 
 .env
+
+# Website build (made by npm run deploy:web)
+server/public/

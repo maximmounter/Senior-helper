@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkAuth, fillForm } from '../lib/claude';
+import { profileInstructions } from '../lib/profile';
 
 const system = `You check messages for scams on behalf of an older adult. You are calm, clear and kind.
 Common scams: fake package delivery fees, bank or "fraud department" alerts, grandchild-in-trouble, prize or lottery wins,
@@ -15,7 +16,7 @@ const MEDIA = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!checkAuth(req, res)) return;
-  const { text, imageBase64, mediaType } = req.body ?? {};
+  const { text, imageBase64, mediaType, profile } = req.body ?? {};
   if (!text && !imageBase64) return res.status(400).json({ error: 'text or imageBase64 required' });
 
   const content: Anthropic.ContentBlockParam[] = [];
@@ -27,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const verdict = await fillForm({
-      system,
+      system: system + profileInstructions(profile),
       messages: [{ role: 'user', content }],
       schema: {
         type: 'object',

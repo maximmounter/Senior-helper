@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import * as Speech from 'expo-speech';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { checkScam, ScamVerdict } from '../api';
+import { checkScam, errorMessage, ScamVerdict } from '../api';
 import { BigButton } from '../components/BigButton';
-import { config } from '../config';
+import { pickPicture } from '../images';
+import { useProfile, useSettings, useTextScale } from '../settings';
 import { colors, fonts, size } from '../theme';
 
 const LOOK = {
@@ -16,6 +16,10 @@ const LOOK = {
 };
 
 export function ScamScreen({ onDone }: { onDone: () => void }) {
+  const { settings } = useSettings();
+  const profile = useProfile();
+  const scale = useTextScale();
+  const fs = (n: number) => ({ fontSize: Math.round(n * scale), lineHeight: Math.round(n * scale * 1.38) });
   const [mode, setMode] = useState<'choose' | 'type'>('choose');
   const [text, setText] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -27,26 +31,31 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      setResult(await checkScam(input));
-    } catch {
-      setError("Sorry, I couldn't check that just now. Please try again in a minute.");
+      const r = await checkScam(input, profile);
+      setResult(r);
+      if (settings?.autoRead) Speech.speak(`${r.headline}. ${r.reasons.join('. ')}. ${r.whatToDo}`, { rate: 0.85 });
+    } catch (e) {
+      setError(errorMessage(e, 'check'));
     } finally {
       setLoading(false);
     }
   };
 
   const pickScreenshot = async () => {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.5 });
-    if (picked.canceled || !picked.assets[0]?.base64) return;
-    const asset = picked.assets[0];
-    setImageUri(asset.uri);
-    run({ imageBase64: asset.base64!, mediaType: asset.mimeType ?? 'image/jpeg' });
+    try {
+      const pic = await pickPicture();
+      if (!pic) return;
+      setImageUri(pic.uri);
+      run({ imageBase64: pic.base64, mediaType: pic.mediaType });
+    } catch {
+      setError("Sorry, I couldn't open that picture. Please try a different one.");
+    }
   };
 
   const tellFamily = () => {
     const body = encodeURIComponent(`Helper says a message I got looks like a scam: "${result?.headline}". Can you call me?`);
     const sep = Platform.OS === 'ios' ? '&' : '?';
-    Linking.openURL(`sms:${config.familyPhone}${sep}body=${body}`);
+    if (settings?.familyPhone) Linking.openURL(`sms:${settings.familyPhone}${sep}body=${body}`);
   };
 
   if (result) {
@@ -56,7 +65,7 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
         <ScrollView style={{ backgroundColor: colors.ground }} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[styles.banner, { backgroundColor: look.bg }]}>
             <Ionicons name={look.icon} size={48} color={colors.white} />
-            <Text style={styles.bannerTitle} accessibilityRole="header">{result.headline}</Text>
+            <Text style={[styles.bannerTitle, fs(30)]} accessibilityRole="header">{result.headline}</Text>
           </View>
           <View style={styles.body}>
             {imageUri ? <Image source={{ uri: imageUri }} style={styles.thumb} resizeMode="cover" accessibilityLabel="The screenshot you chose" /> : null}
@@ -66,21 +75,21 @@ export function ScamScreen({ onDone }: { onDone: () => void }) {
                 {result.reasons.map((r, i) => (
                   <View key={i} style={styles.reason}>
                     <Text style={[styles.reasonNum, { color: look.bg }]}>{i + 1}.</Text>
-                    <Text style={styles.reasonText}>{r}</Text>
+                    <Text style={[styles.reasonText, fs(20)]}>{r}</Text>
                   </View>
                 ))}
               </View>
             ) : null}
             <View style={styles.todo}>
               <Ionicons name="checkmark" size={28} color={colors.ok} />
-              <Text style={styles.reasonText}>
+              <Text style={[styles.reasonText, fs(20)]}>
                 <Text style={{ fontFamily: fonts.bold }}>What to do: </Text>
                 {result.whatToDo}
               </Text>
             </View>
             <View style={{ flex: 1 }} />
             <BigButton label="Read to me" icon="volume-high" variant="outline" onPress={() => Speech.speak(`${result.headline}. ${result.reasons.join('. ')}. ${result.whatToDo}`, { rate: 0.85 })} />
-            {result.verdict !== 'safe' ? <BigButton label={`Let ${config.familyName} know`} onPress={tellFamily} /> : null}
+            {result.verdict !== 'safe' ? <BigButton label={`Let ${settings?.familyName ?? 'family'} know`} onPress={tellFamily} /> : null}
             <BigButton label="I'm done" variant="plain" onPress={() => { Speech.stop(); onDone(); }} />
           </View>
         </ScrollView>
